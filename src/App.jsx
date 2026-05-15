@@ -1,25 +1,30 @@
 import { useState } from "react"
 import UploadArea from "./components/UploadArea"
+import ChatWindow from "./components/ChatWindow"
+import ChatInput from "./components/ChatInput"
 import { parsePDF } from "./components/utils/pdfParser"
 import { parseDOCX } from "./components/utils/docxParser"
 
-
 function App() {
-  const [file, setFile] = useState(null)
   const [extractedText, setExtractedText] = useState("")
+  const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
+  const [docReady, setDocReady] = useState(false)
+  const [fileName, setFileName] = useState("")
   const [error, setError] = useState("")
 
+  // handle file upload and parse
   const handleFileUpload = async (uploadedFile) => {
-    setFile(uploadedFile)
     setExtractedText("")
+    setMessages([])
     setError("")
+    setDocReady(false)
+    setFileName(uploadedFile.name)
     setLoading(true)
 
     try {
       let text = ""
 
-      // check file type and use correct parser
       if (uploadedFile.name.endsWith(".pdf")) {
         text = await parsePDF(uploadedFile)
       } else if (uploadedFile.name.endsWith(".docx")) {
@@ -31,6 +36,15 @@ function App() {
       }
 
       setExtractedText(text)
+      setDocReady(true)
+
+      // welcome message after doc is loaded
+      setMessages([
+        {
+          role: "ai",
+          content: `✅ Document loaded: "${uploadedFile.name}". Ask me anything about it!`,
+        },
+      ])
 
     } catch (err) {
       setError("Failed to read file. Please try again.")
@@ -40,44 +54,61 @@ function App() {
     setLoading(false)
   }
 
+  // handle user sending a message
+  const handleSend = (userMessage) => {
+    // add user message to chat
+    const newMessages = [
+      ...messages,
+      { role: "user", content: userMessage },
+    ]
+    setMessages(newMessages)
+
+    // placeholder reply for now (Claude API comes in Step 5)
+    setTimeout(() => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "ai",
+          content: "Claude API will answer here in Step 5! 🤖",
+        },
+      ])
+    }, 500)
+  }
+
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-6">
       <div className="bg-white rounded-2xl shadow p-8 w-full max-w-2xl">
+
+        {/* header */}
         <h1 className="text-2xl font-bold text-center mb-6 text-blue-600">
           Smart Doc Assistant
         </h1>
 
+        {/* upload area */}
         <UploadArea onFileUpload={handleFileUpload} />
 
-        {/* loading state */}
+        {/* loading */}
         {loading && (
-          <p className="text-center text-blue-500 mt-4 animate-pulse">
+          <p className="text-center text-blue-500 mt-4 animate-pulse text-sm">
             Reading document...
           </p>
         )}
 
-        {/* error message */}
+        {/* error */}
         {error && (
-          <p className="text-center text-red-500 mt-4 text-sm">
-            ❌ {error}
-          </p>
+          <p className="text-center text-red-500 mt-4 text-sm">❌ {error}</p>
         )}
 
-      {/*  new - shows full text with scroll */}
-{extractedText && (
-  <div className="mt-6 p-4 bg-gray-50 rounded-xl border text-sm text-gray-700 max-h-72 overflow-y-auto">
-    <p className="font-semibold mb-2 text-gray-500">
-     Extracted Text — {file?.name}
-    </p>
-    <p className="text-xs text-gray-400 mb-2">
-      Total characters: {extractedText.length}
-    </p>
-    <p className="whitespace-pre-wrap">
-      {extractedText}
-    </p>
-  </div>
-)}
-
+        {/* chat section - shows after doc is ready */}
+        {docReady && (
+          <div className="mt-6">
+            <p className="text-xs text-gray-400 mb-2 text-center">
+              📄 {fileName} — {extractedText.length} characters extracted
+            </p>
+            <ChatWindow messages={messages} />
+            <ChatInput onSend={handleSend} disabled={!docReady} />
+          </div>
+        )}
 
       </div>
     </div>
