@@ -1,4 +1,4 @@
-function ChatWindow({ messages }) {
+function ChatWindow({ messages, loading }) {
   return (
     <div className="flex flex-col gap-3 max-h-96 overflow-y-auto p-4 bg-gray-50 rounded-xl border">
 
@@ -28,9 +28,20 @@ function ChatWindow({ messages }) {
               {msg.role === "user" ? "You" : "AI"}
             </p>
             {msg.content}
+
+            {/* AI typing indicator */}
+            {loading && (
+            <div className="flex justify-start">
+                <div className="bg-white border text-gray-400 px-4 py-2 rounded-2xl rounded-bl-none shadow-sm text-sm">
+                <p className="text-xs font-semibold text-gray-400 mb-1">AI</p>
+                <span className="animate-pulse">Thinking...</span>
+                </div>
+            </div>
+)}
           </div>
+
         </div>
-      ))}
+        ))}
 
     </div>
   )

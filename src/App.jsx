@@ -4,6 +4,9 @@ import ChatWindow from "./components/ChatWindow"
 import ChatInput from "./components/ChatInput"
 import { parsePDF } from "./components/utils/pdfParser"
 import { parseDOCX } from "./components/utils/docxParser"
+import { askClaude } from "./components/utils/claudeApi"
+
+
 
 function App() {
   const [extractedText, setExtractedText] = useState("")
@@ -55,24 +58,33 @@ function App() {
   }
 
   // handle user sending a message
-  const handleSend = (userMessage) => {
+  const handleSend = async (userMessage) => {
     // add user message to chat
     const newMessages = [
       ...messages,
       { role: "user", content: userMessage },
     ]
     setMessages(newMessages)
+    setLoading(true)
 
-    // placeholder reply for now (Claude API comes in Step 5)
-    setTimeout(() => {
+    try {
+      // send to Claude API and get real answer
+      const aiReply = await askClaude(extractedText, newMessages)
+
       setMessages((prev) => [
         ...prev,
-        {
-          role: "ai",
-          content: "Claude API will answer here in Step 5! 🤖",
-        },
+        { role: "ai", content: aiReply },
       ])
-    }, 500)
+
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        { role: "ai", content: "❌ Something went wrong. Please try again." },
+      ])
+      console.error(err)
+    }
+
+    setLoading(false)
   }
 
   return (
@@ -87,8 +99,8 @@ function App() {
         {/* upload area */}
         <UploadArea onFileUpload={handleFileUpload} />
 
-        {/* loading */}
-        {loading && (
+        {/* loading while parsing doc */}
+        {loading && !docReady && (
           <p className="text-center text-blue-500 mt-4 animate-pulse text-sm">
             Reading document...
           </p>
@@ -96,17 +108,20 @@ function App() {
 
         {/* error */}
         {error && (
-          <p className="text-center text-red-500 mt-4 text-sm">❌ {error}</p>
+          <p className="text-center text-red-500 mt-4 text-sm">
+            ❌ {error}
+          </p>
         )}
 
-        {/* chat section - shows after doc is ready */}
+        {/* chat section shows after doc is ready */}
         {docReady && (
           <div className="mt-6">
             <p className="text-xs text-gray-400 mb-2 text-center">
               📄 {fileName} — {extractedText.length} characters extracted
             </p>
-            <ChatWindow messages={messages} />
-            <ChatInput onSend={handleSend} disabled={!docReady} />
+            <ChatWindow messages={messages} loading={loading} />
+            <ChatInput onSend={handleSend} disabled={loading} />
+          
           </div>
         )}
 
