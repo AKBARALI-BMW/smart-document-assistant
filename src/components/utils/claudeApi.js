@@ -4,7 +4,7 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 export async function askClaude(documentText, messages) {
 
   if (!API_KEY) {
-    return "❌ No API key found. Add VITE_GROQ_API_KEY in .env file and restart server."
+    return " No API key found. Add VITE_GROQ_API_KEY in .env file and restart server."
   }
 
   // build chat history
